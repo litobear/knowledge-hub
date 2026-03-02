@@ -1,0 +1,15 @@
+{
+  "name": "playwright-query-service",
+  "version": "0.1.0",
+  "description": "Local microservice that runs Playwright headless queries and returns JSON",
+  "main": "src/app.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "node --watch src/app.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "playwright": "1.51.1"
+  }
+}
