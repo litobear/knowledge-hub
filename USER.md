@@ -6,7 +6,7 @@ _Learn about the person you're helping. Update this as you go._
 - **What to call them:** 江先生
 - **Pronouns:** _(optional)_
 - **Timezone:**
-- **Notes:**
+- **Notes:** 新建專案要同步建立同名 GitHub repo；專案有修改就直接 push。
 
 ## Context
 
