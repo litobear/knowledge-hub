@@ -1,0 +1,9 @@
+services:
+  crypto-signal-service:
+    build: .
+    container_name: crypto-signal-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data
