@@ -34,6 +34,41 @@ curl -s http://127.0.0.1:3400/v1/query \
   }' | jq
 ```
 
+### Query (Beaconcha 驗證機健康檢查)
+
+預設會從 `.env` 的 `BEACON_VALIDATOR_URLS` 讀取 URL 清單，並用 `CONSENSUS_INCOME_THRESHOLD`（預設 0.00190）判定是否健康。
+
+```bash
+curl -s http://127.0.0.1:3400/v1/query \
+  -H 'content-type: application/json' \
+  -d '{
+    "provider":"beaconcha.in",
+    "action":"validators_health",
+    "params":{
+      "threshold":0.00190
+    },
+    "timeoutMs":25000
+  }' | jq
+```
+
+也可以在 request 內動態傳入網址清單（具擴充彈性）：
+
+```bash
+curl -s http://127.0.0.1:3400/v1/query \
+  -H 'content-type: application/json' \
+  -d '{
+    "provider":"beaconcha.in",
+    "action":"validators_health",
+    "params":{
+      "threshold":0.00190,
+      "urls":[
+        "https://beaconcha.in/validator/0x91a06...",
+        "https://beaconcha.in/validator/0xa0510..."
+      ]
+    }
+  }' | jq
+```
+
 ## OpenClaw call examples
 
 ### curl
