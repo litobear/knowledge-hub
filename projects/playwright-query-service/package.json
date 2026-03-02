@@ -6,7 +6,9 @@
   "type": "commonjs",
   "scripts": {
     "start": "node src/app.js",
-    "dev": "node --watch src/app.js"
+    "dev": "node --watch src/app.js",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "debug:validator": "node tests/integration/debug-validator-income1d.js"
   },
   "dependencies": {
     "express": "^4.21.2",

@@ -1,4 +1,6 @@
 const { chromium } = require('playwright');
+const fs = require('fs/promises');
+const path = require('path');
 const { AppError } = require('../utils/errors');
 
 function parseNumber(text) {
@@ -13,8 +15,12 @@ function extractConsensusIncome(text) {
 
   const patterns = [
     {
+      matchedBy: 'income-1d-pipe-layout',
+      regex: /income\s*1d\s*\|\s*7d\s*\|\s*31d[\s:|]*([+-]?\d+(?:\.\d+)?)/i
+    },
+    {
       matchedBy: 'income-1d-eth',
-      regex: /income\s*1d[\s\S]{0,40}?([+-]?\d+(?:\.\d+)?)(?:\s*eth)?/i
+      regex: /income\s*1d[\s:|]*([+-]?\d+(?:\.\d+)?)(?:\s*eth)?/i
     },
     {
       matchedBy: '1d-consensus-income',
@@ -52,6 +58,54 @@ function normalizeUrls(urls) {
   );
 }
 
+function getArtifactRoot() {
+  return path.resolve(process.cwd(), 'tmp', 'beacon-validator-artifacts');
+}
+
+function getValidatorId(url) {
+  const id = String(url || '').split('/').pop() || 'unknown';
+  return id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+}
+
+async function saveValidatorArtifacts({ page, url, title, text, parsed, threshold, botChallenge, reason }) {
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const dirName = `${stamp}-${getValidatorId(url)}`;
+  const dir = path.join(getArtifactRoot(), dirName);
+  await fs.mkdir(dir, { recursive: true });
+
+  const screenshotPath = path.join(dir, 'page.png');
+  const htmlPath = path.join(dir, 'page.html');
+  const textPath = path.join(dir, 'page.txt');
+  const reportPath = path.join(dir, 'report.json');
+
+  const html = await page.content();
+
+  await Promise.all([
+    page.screenshot({ path: screenshotPath, fullPage: true }),
+    fs.writeFile(htmlPath, html, 'utf8'),
+    fs.writeFile(textPath, text || '', 'utf8'),
+    fs.writeFile(
+      reportPath,
+      JSON.stringify(
+        {
+          url,
+          title,
+          threshold,
+          parsed,
+          botChallenge,
+          reason,
+          savedAt: new Date().toISOString()
+        },
+        null,
+        2
+      ),
+      'utf8'
+    )
+  ]);
+
+  return dir;
+}
+
 async function checkBeaconValidators({ urls = [], threshold = 0.0019, timeoutMs = 25000, headless = true }) {
   const normalizedUrls = normalizeUrls(urls);
 
@@ -84,6 +138,25 @@ async function checkBeaconValidators({ urls = [], threshold = 0.0019, timeoutMs 
 
         const botChallenge = /just a moment|attention required|cloudflare/i.test(`${snapshot.title} ${snapshot.text}`);
         const { value, matchedBy } = extractConsensusIncome(snapshot.text);
+        const shouldSaveArtifacts = botChallenge || value === null;
+        let artifactsPath;
+
+        if (shouldSaveArtifacts) {
+          try {
+            artifactsPath = await saveValidatorArtifacts({
+              page,
+              url,
+              title: snapshot.title,
+              text: snapshot.text,
+              parsed: { value, matchedBy },
+              threshold,
+              botChallenge,
+              reason: botChallenge ? 'BOT_CHALLENGE_DETECTED' : 'INCOME_1D_NOT_FOUND'
+            });
+          } catch (artifactErr) {
+            artifactsPath = `FAILED_TO_SAVE_ARTIFACTS: ${artifactErr.message}`;
+          }
+        }
 
         checks.push({
           url,
@@ -94,15 +167,35 @@ async function checkBeaconValidators({ urls = [], threshold = 0.0019, timeoutMs 
           matchedBy,
           botChallenge,
           error: botChallenge ? 'BOT_CHALLENGE_DETECTED' : undefined,
+          artifactsPath,
           checkedAt: new Date().toISOString()
         });
       } catch (err) {
+        let artifactsPath;
+        try {
+          const title = await page.title().catch(() => '');
+          const text = await page.evaluate(() => document.body?.innerText || '').catch(() => '');
+          artifactsPath = await saveValidatorArtifacts({
+            page,
+            url,
+            title,
+            text,
+            parsed: { value: null, matchedBy: null },
+            threshold,
+            botChallenge: false,
+            reason: `REQUEST_ERROR: ${err.message}`
+          });
+        } catch (artifactErr) {
+          artifactsPath = `FAILED_TO_SAVE_ARTIFACTS: ${artifactErr.message}`;
+        }
+
         checks.push({
           url,
           consensusIncome1d: null,
           threshold,
           healthy: null,
           error: err.message,
+          artifactsPath,
           checkedAt: new Date().toISOString()
         });
       } finally {
@@ -135,4 +228,9 @@ async function checkBeaconValidators({ urls = [], threshold = 0.0019, timeoutMs 
   }
 }
 
-module.exports = { checkBeaconValidators };
+module.exports = {
+  checkBeaconValidators,
+  parseNumber,
+  extractConsensusIncome,
+  normalizeUrls
+};

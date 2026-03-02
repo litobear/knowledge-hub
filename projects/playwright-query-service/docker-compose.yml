@@ -5,6 +5,9 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    volumes:
+      - ./tmp:/app/tmp
+      - ./logs:/app/logs
     ports:
       - "127.0.0.1:3400:3400"
     healthcheck:
