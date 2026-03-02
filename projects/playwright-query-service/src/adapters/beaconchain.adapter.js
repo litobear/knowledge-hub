@@ -13,6 +13,10 @@ function extractConsensusIncome(text) {
 
   const patterns = [
     {
+      matchedBy: 'income-1d-eth',
+      regex: /income\s*1d[\s\S]{0,40}?([+-]?\d+(?:\.\d+)?)(?:\s*eth)?/i
+    },
+    {
       matchedBy: '1d-consensus-income',
       regex: /(1d|24h)[\s\S]{0,80}?consensus\s*income[\s\S]{0,40}?([+-]?\d+(?:\.\d+)?)/i
     },
