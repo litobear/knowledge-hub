@@ -8,7 +8,7 @@ metadata:
         "requires":
           {
             "bins": ["python3"],
-            "env": ["BEACONCHAIN_API_KEY", "BEACONCHAIN_DASHBOARD_IDS"],
+            "env": ["BEACONCHAIN_API_KEY", "BEACONCHAIN_DASHBOARD_ID"],
           },
         "disableModelInvocation": true,
       },
@@ -23,7 +23,7 @@ Use this skill to reduce validator-check anxiety: do one concise daily health ch
 
 1. Set credentials as env vars:
    - `BEACONCHAIN_API_KEY`
-   - `BEACONCHAIN_DASHBOARD_IDS` (comma-separated, e.g. `12345,67890`)
+   - `BEACONCHAIN_DASHBOARD_ID`
 2. Run:
 
 ```bash
@@ -62,13 +62,6 @@ python3 skills/beaconchain/scripts/check_dashboard.py
 python3 skills/beaconchain/scripts/check_dashboard.py --json
 ```
 
-### Multiple dashboard IDs
-
-```bash
-export BEACONCHAIN_DASHBOARD_IDS="12345,67890"
-python3 skills/beaconchain/scripts/check_dashboard.py --json
-```
-
 ### Custom threshold
 
 ```bash
@@ -84,7 +77,7 @@ python3 skills/beaconchain/scripts/check_dashboard.py --warn-threshold 75
 ## Security & Transparency
 
 - Runtime: `python3` only, using Python standard library (`argparse`, `json`, `urllib`, `datetime`).
-- Credentials: reads `BEACONCHAIN_API_KEY` and `BEACONCHAIN_DASHBOARD_IDS` (or legacy `BEACONCHAIN_DASHBOARD_ID`, or equivalent CLI flags).
+- Credentials: reads `BEACONCHAIN_API_KEY` and `BEACONCHAIN_DASHBOARD_ID` (or equivalent CLI flags).
 - Network egress: only `https://beaconcha.in/api/v2/ethereum/validators/performance-aggregate`.
 - Local filesystem: no writes, no shell execution, no subprocess spawning.
 
